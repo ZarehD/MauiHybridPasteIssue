@@ -1,0 +1,52 @@
+﻿@page "/"
+@inject IJSRuntime jsRuntime;
+
+<h1>Hello, world!</h1>
+
+Welcome to your new app.
+
+<EditForm method="post" FormName="test-form" Model="this">
+	<InputTextArea 
+		@ref="dropzone" @bind-Value="textAreaValue" 
+		class="w-100"
+		rows=5
+		maxlength="1000">
+	</InputTextArea>
+	<InputFile hidden @ref="inputFile" OnChange="OnFilesChanged" />
+</EditForm>
+@if (Files.Count > 0)
+{
+	<ul>
+	@foreach (var file in Files)
+	{
+		<li>@file</li>
+	}
+	</ul>
+}
+
+@code {
+	private InputTextArea? dropzone;
+	private InputFile? inputFile;
+	private List<string> Files = [];
+	private string? textAreaValue;
+
+	protected override async Task OnAfterRenderAsync(bool firstRender)
+	{
+		await base.OnAfterRenderAsync(firstRender);
+		if (firstRender)
+		{
+			await jsRuntime.InvokeVoidAsync(
+				"initDropZone",
+				dropzone!.Element,
+				inputFile!.Element);
+		}
+	}
+
+	private async Task OnFilesChanged(InputFileChangeEventArgs e)
+	{
+		await Task.CompletedTask;
+		if (e.FileCount == 0) return;
+		var files = e.GetMultipleFiles(e.FileCount);
+		this.Files.AddRange([.. files.Select(f => $"{f.Name} ({f.Size}, {f.ContentType})")]);
+	}
+}
